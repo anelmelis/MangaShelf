@@ -22,6 +22,20 @@ app.use('/api/manga', mangaRoutes);
 
 app.use(express.static(clientPath));
 
+app.use((req, res, next) => {
+    if (
+        /^\/api(\/|$)/i.test(req.path) ||
+        !['GET', 'HEAD'].includes(req.method) ||
+        !req.get('accept')?.includes('text/html')
+    ) {
+        return next();
+    }
+
+    res.status(404).sendFile(
+        path.join(clientPath, '404.html')
+    );
+});
+
 app.use(notFound);
 app.use(errorHandler);
 

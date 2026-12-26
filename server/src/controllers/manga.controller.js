@@ -21,7 +21,7 @@ function validateData(data) {
         return 'Chapter must be a non-negative integer';
     }
 
-    if (!['Reading', 'Completed', 'Planned'].includes(data.status)) {
+    if (!['Reading', 'Completed', 'Planned','Dropped'].includes(data.status)) {
         return 'Invalid reading status';
     }
 

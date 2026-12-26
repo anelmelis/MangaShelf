@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MangaShelf · My Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="catalog.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+<header>
+  <strong><svg width="34" height="34" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M1 5Q10 4 16 10V33Q9 27 1 28ZM35 5Q26 4 20 10V33Q27 27 35 28ZM18 0L20 4L18 8L16 4Z"/></svg>MangaShelf</strong>
+  <nav><button id="mine">My Library</button><button id="recs">Recommendations</button></nav>
+  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input type="search" id="search" placeholder="Search titles..." aria-label="Search titles"></label>
+  <button class="primary" id="add">＋ Add title</button>
+  <span id="profile">Anel</span>
+</header>
+<main>
+  <section class="banner"><h1>My Library</h1><div id="stats"></div></section>
+  <div class="toolbar">
+    <div id="tabs"></div>
+    <select id="types" aria-label="Filter by type"></select>
+    <select id="genres" aria-label="Filter by genre"></select>
+  </div>
+  <div role="alert" id="error" hidden></div>
+  <div id="grid"></div>
+  <div id="empty" hidden><p></p><button id="reset" class="primary"></button></div>
+</main>
+<dialog id="editor">
+  <form id="form">
+    <h2 id="heading">Add title</h2>
+    <label class="full">Title<input id="title" required maxlength="120" pattern=".*\S.*"></label>
+    <label>Type<select id="kind"></select></label>
+    <label>Genre<input id="genre" required list="choices" maxlength="48" pattern=".*\S.*"></label>
+    <datalist id="choices"></datalist>
+    <label class="full">Status<select id="status"></select></label>
+    <label>Last chapter<input id="chapter" required type="number" min="0" step="1"></label>
+    <label>Rating (0–10)<input id="rating" type="number" step=".5" min="0" max="10" placeholder="Unrated"></label>
+    <label class="full">Cover URL or local path<input id="cover" placeholder="https://… or /images/0.webp"></label>
+    <div class="full" role="alert" id="formError" hidden></div>
+    <footer><button type="button" class="cancel">Cancel</button><button class="primary" id="save">Save</button></footer>
+  </form>
+</dialog>
+<dialog id="confirm">
+  <h2>Remove from library?</h2>
+  <p id="question"></p>
+  <div role="alert" id="deleteError" hidden></div>
+  <footer><button class="cancel">Cancel</button><button id="delete" class="primary">Delete</button></footer>
+</dialog>
+</body>
+</html>

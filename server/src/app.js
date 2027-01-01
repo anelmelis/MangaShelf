@@ -6,6 +6,8 @@ import { logger } from './middleware/logger.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import mangaRoutes from './routes/manga.routes.js';
 import externalRoutes from "./routes/external.routes.js";
+import userRoutes from "./routes/user.routes.js";
+import libraryRoutes from "./routes/library.routes.js";
 
 const app = express();
 
@@ -21,6 +23,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/manga', mangaRoutes);
 app.use("/api/external", externalRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/library", libraryRoutes);
 
 app.use(express.static(clientPath));
 

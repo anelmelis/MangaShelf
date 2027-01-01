@@ -50,7 +50,7 @@ export async function getLibrary(req, res) {
 
     if (req.query.user_id !== undefined) {
         if (typeof req.query.user_id !== "string" ||
-            !/^\\d+$/.test(req.query.user_id)) {
+            !/^\d+$/.test(req.query.user_id) ) {
             return res.status(400).json({
                 error: "Invalid user ID"
             });

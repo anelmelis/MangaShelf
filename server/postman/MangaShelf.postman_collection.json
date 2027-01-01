@@ -1,0 +1,1243 @@
+{
+  "info": {
+    "name": "MangaShelf API",
+    "description": "Run the full collection in order with the local Express server running and the database seeded. The CRUD requests create a temporary manga and library entry, update them, and delete only the IDs returned from their creation. Collection variables hold those IDs. The online search requires access to MangaDex. A failed run may leave its temporary record in the database; review the responses before retrying cleanup. This collection is intended for the local development database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "testTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testMangaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testLibraryId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "item": [
+        {
+          "name": "Health check — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"API health message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown API route — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/unknown-route"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Users",
+      "item": [
+        {
+          "name": "List profiles — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Seeded profiles are present\", function () {",
+                  "    const users = pm.response.json();",
+                  "    pm.expect(users).to.be.an(\"array\");",
+                  "    pm.expect(users.some(u => u.username === \"Anel\")).to.equal(true);",
+                  "    pm.expect(users.some(u => u.username === \"Aziza\")).to.equal(true);",
+                  "    const user = users.find(u => u.username === \"Anel\");",
+                  "    if (user) pm.collectionVariables.set(\"userId\", String(user.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users"
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown users route — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/not/a/route"
+          },
+          "response": []
+        },
+        {
+          "name": "Get profile — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Expected user ID\", () => pm.expect(pm.response.json().id).to.equal(Number(pm.collectionVariables.get(\"userId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Missing user — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/2147483647"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid user ID — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/abc"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Manga catalog",
+      "item": [
+        {
+          "name": "List catalog — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Paginated list\", function () {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.data).to.be.an(\"array\");",
+                  "    pm.expect(result.data.length).to.be.at.most(5);",
+                  "    pm.expect(result.page).to.equal(1);",
+                  "    pm.expect(result.limit).to.equal(5);",
+                  "    pm.expect(result.total).to.be.at.least(result.data.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?page=1&limit=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid page — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?page=0&limit=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Search One Piece — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"One Piece returned\", () => pm.expect(pm.response.json().data.some(m => m.title === \"One Piece\")).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?search=piece"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid search array — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?search=piece&search=naruto"
+          },
+          "response": []
+        },
+        {
+          "name": "Filter and sort Manhwa — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All returned titles are Manhwa\", () => pm.expect(pm.response.json().data.every(m => m.type === \"Manhwa\")).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?type=Manhwa&sort=title&page=1&limit=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid type — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?type=Movie"
+          },
+          "response": []
+        },
+        {
+          "name": "Second page — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Second page\", () => pm.expect(pm.response.json().page).to.equal(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?page=2&limit=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid limit — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga?page=2&limit=0"
+          },
+          "response": []
+        },
+        {
+          "name": "Create temporary manga — 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"testTitle\", \"Postman test \" + Date.now());",
+                  "pm.collectionVariables.set(\"testMangaId\", \"\");",
+                  "pm.collectionVariables.set(\"testLibraryId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"New manga ID and Location\", function () {",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.id).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/manga/\" + item.id);",
+                  "    pm.collectionVariables.set(\"testMangaId\", String(item.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/manga",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{testTitle}}\",\n  \"type\": \"Manga\",\n  \"genre\": \"Action\",\n  \"cover\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates an isolated test record. Run this before the requests that use testMangaId."
+          },
+          "response": []
+        },
+        {
+          "name": "Create manga without title — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/manga",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Manga\",\n  \"genre\": \"Action\",\n  \"cover\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get temporary manga — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct manga ID\", () => pm.expect(pm.response.json().id).to.equal(Number(pm.collectionVariables.get(\"testMangaId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga/{{testMangaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Missing manga — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga/2147483647"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid manga ID — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga/abc"
+          },
+          "response": []
+        },
+        {
+          "name": "Update temporary manga — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Updated genre\", () => pm.expect(pm.response.json().genre).to.equal(\"Adventure\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/manga/{{testMangaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{testTitle}} updated\",\n  \"type\": \"Manga\",\n  \"genre\": \"Adventure\",\n  \"cover\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update with invalid genre — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/manga/{{testMangaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{testTitle}} updated\",\n  \"type\": \"Manga\",\n  \"genre\": \"\",\n  \"cover\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Personal library",
+      "item": [
+        {
+          "name": "List all library entries — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Joined manga fields are included\", () => pm.expect(pm.response.json().every(e => e.manga_id && e.title)).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid library filter — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library?user_id=abc"
+          },
+          "response": []
+        },
+        {
+          "name": "List selected profile library — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only selected user entries\", () => pm.expect(pm.response.json().every(e => e.user_id === Number(pm.collectionVariables.get(\"userId\")))).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library?user_id={{userId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid negative user filter — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library?user_id=-1"
+          },
+          "response": []
+        },
+        {
+          "name": "Add temporary manga to library — 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"testLibraryId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"New library ID and Location\", function () {",
+                  "    const entry = pm.response.json();",
+                  "    pm.expect(entry.id).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/library/\" + entry.id);",
+                  "    pm.collectionVariables.set(\"testLibraryId\", String(entry.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": {{userId}}, \"manga_id\": {{testMangaId}}, \"chapter\": 3, \"status\": \"Reading\", \"rating\": 8.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add duplicate entry — 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": {{userId}}, \"manga_id\": {{testMangaId}}, \"chapter\": 3, \"status\": \"Reading\", \"rating\": 8.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing referenced user — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": 2147483647, \"manga_id\": {{testMangaId}}, \"chapter\": 3, \"status\": \"Reading\", \"rating\": 8.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Negative chapter — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": {{userId}}, \"manga_id\": {{testMangaId}}, \"chapter\": -1, \"status\": \"Reading\", \"rating\": 8.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get temporary library entry — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Joined entry and manga\", function () {",
+                  "    const entry = pm.response.json();",
+                  "    pm.expect(entry.manga_id).to.equal(Number(pm.collectionVariables.get(\"testMangaId\")));",
+                  "    pm.expect(entry.title).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library/{{testLibraryId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Missing library entry — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/library/2147483647"
+          },
+          "response": []
+        },
+        {
+          "name": "Update reading progress — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Chapter, reading status and rating updated\", function () {",
+                  "    const entry = pm.response.json();",
+                  "    pm.expect(entry.chapter).to.equal(7);",
+                  "    pm.expect(entry.status).to.equal(\"Completed\");",
+                  "    pm.expect(Number(entry.rating)).to.equal(9.5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library/{{testLibraryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapter\": 7,\n  \"status\": \"Completed\",\n  \"rating\": 9.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid rating — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/library/{{testLibraryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapter\": 7,\n  \"status\": \"Completed\",\n  \"rating\": 11\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete temporary library entry — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty response body\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/library/{{testLibraryId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete missing library entry — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 404) pm.collectionVariables.set(\"testLibraryId\", \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/library/{{testLibraryId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Clean up temporary manga",
+      "item": [
+        {
+          "name": "Delete temporary manga — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty response body\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga/{{testMangaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete missing manga — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 404) pm.collectionVariables.set(\"testMangaId\", \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/manga/{{testMangaId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 External catalog",
+      "item": [
+        {
+          "name": "Search MangaDex — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Normalized external titles\", function () {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.data).to.be.an(\"array\").and.not.empty;",
+                  "    pm.expect(result.data[0].source).to.equal(\"mangadex\");",
+                  "    pm.expect(result.data[0].external_id).to.be.a(\"string\");",
+                  "    pm.expect(result.data[0].title).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/search?q=spy",
+            "description": "This test needs an available external service. A temporary MangaDex outage may produce 502."
+          },
+          "response": []
+        },
+        {
+          "name": "Search too short — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"JSON error message\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/external/search?q=a"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

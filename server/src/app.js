@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { logger } from './middleware/logger.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import mangaRoutes from './routes/manga.routes.js';
+import externalRoutes from "./routes/external.routes.js";
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/manga', mangaRoutes);
+app.use("/api/external", externalRoutes);
 
 app.use(express.static(clientPath));
 

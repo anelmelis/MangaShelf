@@ -1,69 +1,105 @@
-const manga = [
-    {
-        id: 1,
-        title: "Solo Leveling",
-        type: "Manhwa",
-        genre: "Action",
-        chapter: 50,
-        status: "Reading",
-        rating: 9,
-        cover: ""
-    },
-    {
-        id: 2,
-        title: "One Piece",
-        type: "Manga",
-        genre: "Adventure",
-        chapter: 100,
-        status: "Reading",
-        rating: 10,
-        cover: ""
-    }
-];
+import pool from "../db.js";
 
-let nextId = 3;
+export async function findAll({
+    search = "",
+    type = "",
+    genre = "",
+    page = 1,
+    limit = 12,
+    sort = "id"
+} = {}) {
+    const offset = (page - 1) * limit;
 
-export function findAll(search = "") {
-    return manga.filter(item =>
-        item.title.toLowerCase().includes(search.toLowerCase())
+    const orderBy =
+        sort === "title" ? "title ASC, id ASC" :
+        sort === "newest" ? "created_at DESC, id DESC" :
+        "id ASC";
+
+    const filters = `
+        WHERE title ILIKE $1
+        AND ($2 = '' OR type = $2)
+        AND ($3 = '' OR genre = $3)
+    `;
+
+    const params = [`%${search}%`, type, genre];
+
+    const result = await pool.query(
+        `SELECT * FROM manga
+         ${filters}
+         ORDER BY ${orderBy}
+         LIMIT $4 OFFSET $5`,
+        [...params, limit, offset]
     );
-}
 
-export function findById(id) {
-    return manga.find(item => item.id === id);
-}
+    const count = await pool.query(
+        `SELECT COUNT(*) FROM manga ${filters}`,
+        params
+    );
 
-export function createManga(data) {
-    const newManga = {
-        ...data,
-        id: nextId++
+    return {
+        data: result.rows,
+        page,
+        limit,
+        total: Number(count.rows[0].count)
     };
-
-    manga.push(newManga);
-
-    return newManga;
 }
 
-export function updateManga(id, data) {
-    const item = findById(id);
+export async function findById(id) {
+    const result = await pool.query(
+        "SELECT * FROM manga WHERE id = $1",
+        [id]
+    );
 
-    if (!item) {
-        return null;
-    }
-
-    Object.assign(item, data);
-
-    return item;
+    return result.rows[0] ?? null;
 }
 
-export function deleteManga(id) {
-    const index = manga.findIndex(item => item.id === id);
 
-    if (index === -1) {
-        return false;
-    }
+export async function createManga(data) {
+    const result = await pool.query(
+        `INSERT INTO manga (
+            title, type, genre, cover,
+            source, external_id, author,
+            description, release_year, publication_status
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING *`,
+        [
+            data.title,
+            data.type,
+            data.genre,
+            data.cover,
+            data.source ?? "local",
+            data.external_id ?? null,
+            data.author ?? null,
+            data.description ?? null,
+            data.release_year ?? null,
+            data.publication_status ?? null
+        ]
+    );
 
-    manga.splice(index, 1);
-
-    return true;
+    return result.rows[0];
 }
+
+
+
+export async function updateManga(id, data) {
+    const result = await pool.query(
+        `UPDATE manga
+         SET title = $1, type = $2, genre = $3, cover = $4
+         WHERE id = $5
+         RETURNING *`,
+        [data.title, data.type, data.genre, data.cover, id]
+    );
+
+    return result.rows[0] ?? null;
+}
+
+export async function deleteManga(id) {
+    const result = await pool.query(
+        "DELETE FROM manga WHERE id = $1",
+        [id]
+    );
+
+    return result.rowCount > 0;
+}
+

@@ -76,3 +76,7 @@ SELECT (SELECT COUNT(*) FROM users) AS users,
        (SELECT COUNT(*) FROM manga) AS manga,
        (SELECT COUNT(*) FROM library) AS library;
 
+
+
+
+

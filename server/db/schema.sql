@@ -8,7 +8,7 @@ CREATE TABLE users (
 
 CREATE TABLE manga (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    external_id INTEGER,
+    external_id TEXT,
     source VARCHAR(30) NOT NULL DEFAULT 'local',
     title VARCHAR(255) NOT NULL,
     type VARCHAR(20) NOT NULL,
